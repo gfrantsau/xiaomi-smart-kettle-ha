@@ -34,9 +34,7 @@ def test_extract_persistent_settings_discards_invalid_values() -> None:
         "lift_remember_temp": False,
     }
 
-    assert extract_persistent_settings(values, 120) == {
-        "lift_remember_temp": False
-    }
+    assert extract_persistent_settings(values, 120) == {"lift_remember_temp": False}
 
 
 def test_restored_heat_target_remains_authoritative(device) -> None:
