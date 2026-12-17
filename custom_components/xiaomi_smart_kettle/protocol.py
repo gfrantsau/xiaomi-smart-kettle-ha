@@ -9,6 +9,7 @@ needs neither Home Assistant nor a real device to be tested.
 """
 
 from __future__ import annotations
+
 from collections.abc import Callable, Iterable, Mapping
 from threading import Lock
 from typing import Any
