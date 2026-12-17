@@ -192,25 +192,25 @@ class Kettle:
 
     def _track_heat_target(self, values: Mapping[str, Any]) -> None:
         """Remember the temperature Heat heats to.
-    
+
         A restored HA target survives an initial stale device snapshot. Once the
         device reports a different target than that initial snapshot, however,
         treat it as an external change and adopt it. This lets changes made from
         Mi Home or the kettle itself propagate normally after startup.
-    
+
         Boil sets the target temperature to 99 °C, which is not a Heat target, so
         changes in Boil mode are ignored. After a restart in Boil mode, take the
         target from the Heat mode settings.
         """
         target = values.get("target_temperature")
         previous_reported = self._reported_target
-    
+
         if target is not None and target != previous_reported:
             self._reported_target = target
-    
+
             if values.get("target_mode") != BOIL_TARGET_MODE:
                 target = int(target)
-    
+
                 if self._heat_target_authoritative:
                     if target == self.heat_target:
                         self._heat_target_authoritative = False
@@ -219,7 +219,7 @@ class Kettle:
                         self._heat_target_authoritative = False
                 else:
                     self.heat_target = target
-    
+
         if self.heat_target is None:
             self.heat_target = _mode_target(values.get("heat_mode"))
 
