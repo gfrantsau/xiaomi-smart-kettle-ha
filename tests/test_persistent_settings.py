@@ -8,7 +8,10 @@ import pytest
 
 from custom_components.xiaomi_smart_kettle.coordinator import KettleCoordinator
 from custom_components.xiaomi_smart_kettle.protocol import Kettle
-from custom_components.xiaomi_smart_kettle.storage import extract_persistent_settings
+from custom_components.xiaomi_smart_kettle.storage import (
+    KettleSettingsStore,
+    extract_persistent_settings,
+)
 
 
 def test_extract_persistent_settings() -> None:
@@ -59,8 +62,14 @@ def test_restored_heat_target_remains_authoritative(device) -> None:
     assert kettle.heat_target == 85
 
 
-async def _async_setup_integration(hass, config_entry, monkeypatch):
+async def _async_setup_integration(hass, config_entry, monkeypatch, restored):
     coordinator_ref: dict[str, KettleCoordinator] = {}
+    load = AsyncMock(return_value=restored)
+    save = AsyncMock()
+
+    monkeypatch.setattr(KettleSettingsStore, "async_load", load)
+    monkeypatch.setattr(KettleSettingsStore, "async_save", save)
+
     original_async_setup = KettleCoordinator.async_setup
 
     async def capture_async_setup(self: KettleCoordinator) -> None:
@@ -68,11 +77,11 @@ async def _async_setup_integration(hass, config_entry, monkeypatch):
         await original_async_setup(self)
 
     monkeypatch.setattr(KettleCoordinator, "async_setup", capture_async_setup)
-
     assert await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
 
-    return coordinator_ref["coordinator"]
+    load.assert_awaited_once()
+    return coordinator_ref["coordinator"], save
 
 
 @pytest.mark.asyncio
@@ -92,17 +101,10 @@ async def test_coordinator_restores_persistent_settings(
         "keep_warm_reminder": True,
         "no_disturb": True,
     }
-    monkeypatch.setattr(
-        "custom_components.xiaomi_smart_kettle.storage.KettleSettingsStore.async_load",
-        AsyncMock(return_value=restored),
-    )
-    save = AsyncMock()
-    monkeypatch.setattr(
-        "custom_components.xiaomi_smart_kettle.storage.KettleSettingsStore.async_save",
-        save,
-    )
 
-    coordinator = await _async_setup_integration(hass, config_entry, monkeypatch)
+    coordinator, save = await _async_setup_integration(
+        hass, config_entry, monkeypatch, restored
+    )
 
     assert coordinator.heat_target == 82
     assert coordinator.data["auto_keep_warm"] is False
@@ -139,21 +141,15 @@ async def test_external_setting_change_is_persisted(
         "keep_warm_reminder": True,
         "no_disturb": True,
     }
-    monkeypatch.setattr(
-        "custom_components.xiaomi_smart_kettle.storage.KettleSettingsStore.async_load",
-        AsyncMock(return_value=restored),
-    )
-    save = AsyncMock()
-    monkeypatch.setattr(
-        "custom_components.xiaomi_smart_kettle.storage.KettleSettingsStore.async_save",
-        save,
-    )
 
-    coordinator = await _async_setup_integration(hass, config_entry, monkeypatch)
+    coordinator, save = await _async_setup_integration(
+        hass, config_entry, monkeypatch, restored
+    )
+    save.reset_mock()
 
     device.state[(2, 5)] = True
     data = await coordinator._async_update_data()
 
     assert data["auto_keep_warm"] is True
     assert coordinator._persistent_settings["auto_keep_warm"] is True
-    save.assert_awaited()
+    save.assert_awaited_once()
