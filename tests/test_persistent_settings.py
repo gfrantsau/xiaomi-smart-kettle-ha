@@ -81,8 +81,6 @@ async def test_coordinator_restores_persistent_settings(
         save,
     )
 
-    from custom_components.xiaomi_smart_kettle.coordinator import KettleCoordinator
-
     await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
     coordinator = config_entry.runtime_data
@@ -131,8 +129,6 @@ async def test_setting_authority_survives_stale_poll_and_adopts_external_change(
         "custom_components.xiaomi_smart_kettle.storage.KettleSettingsStore.async_save",
         save,
     )
-
-    from custom_components.xiaomi_smart_kettle.coordinator import KettleCoordinator
 
     await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
