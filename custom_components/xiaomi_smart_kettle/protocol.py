@@ -9,7 +9,6 @@ needs neither Home Assistant nor a real device to be tested.
 """
 
 from __future__ import annotations
-
 from collections.abc import Callable, Iterable, Mapping
 from threading import Lock
 from typing import Any
@@ -17,7 +16,6 @@ from typing import Any
 type Send = Callable[[str, Any], Any]
 
 MODEL = "xiaomi.kettle.v20"
-
 # name -> (siid, piid), for the properties this integration reads or writes
 PROPERTIES: dict[str, tuple[int, int]] = {
     "status": (2, 1),
@@ -59,11 +57,9 @@ POLLED = (
 READ_BATCH_SIZE = 5
 # Properties Heat and Boil send back to the kettle unchanged
 KEEP_WARM_SETTINGS = ("auto_keep_warm", "keep_warm_temperature", "keep_warm_time")
-
 STOP_WORK = (3, 1)  # (siid, aiid)
 
 STATUSES = {0: "standby", 1: "heating", 2: "boiling", 3: "cooling", 4: "keep_warm"}
-
 # Range of target-temperature (2.4), which is the heat target outside boil mode
 HEAT_TEMPERATURE_MIN = 40
 HEAT_TEMPERATURE_MAX = 99
@@ -105,6 +101,10 @@ class Kettle:
         # requests in flight at once can reuse an ID and time out.
         self._lock = Lock()
         self.heat_target: int | None = None
+        # A restored target belongs to Home Assistant until the physical kettle
+        # confirms that target. This prevents a stale 2.4 value from replacing
+        # the restored target on the next five-second poll.
+        self._heat_target_authoritative = False
         # Last target temperature the kettle reported, to notice changes made
         # outside Home Assistant
         self._reported_target: Any = None
@@ -143,21 +143,26 @@ class Kettle:
 
     def set_heat_target(self, value: int) -> None:
         """Set the temperature Heat heats to.
-
         Writing the target temperature makes the kettle start heating, so the
         value is only remembered here and sent with the next Heat.
         """
         self.heat_target = value
+        self._heat_target_authoritative = True
+
+    def restore_heat_target(self, value: int) -> None:
+        """Restore a Heat target from Home Assistant without touching the device."""
+        self.heat_target = value
+        self._heat_target_authoritative = True
 
     def change_heat_target(self, value: int) -> None:
-        """Change the temperature a running Heat heats to.
-
+        """Change the target of a running Heat without restarting it.
         While the kettle heats, writing only the target temperature changes
         where it stops without restarting Heat. The kettle keeps the old target
         in its heat mode settings, which the next Heat overwrites.
         """
         self.write({"target_temperature": value})
         self.heat_target = value
+        self._heat_target_authoritative = True
 
     def start_heat(self) -> None:
         """Heat to the heat target with the current keep-warm settings."""
@@ -175,7 +180,6 @@ class Kettle:
 
     def _read_keep_warm_settings(self, *extra: str) -> dict[str, Any]:
         """Read the keep-warm settings Heat and Boil resend, fresh from the kettle.
-
         A cached poll can be seconds old and would undo a change made in the
         Mi Home app or on the kettle in the meantime.
         """
@@ -187,18 +191,20 @@ class Kettle:
 
     def _track_heat_target(self, values: Mapping[str, Any]) -> None:
         """Remember the temperature Heat heats to.
-
         The heat target changes when it is set here, or when the kettle reports
         a new target temperature in heat mode, e.g. after heating from the Mi
         Home app. Boil sets the target temperature to 99 °C, which is not a heat
-        target, so changes in boil mode are ignored. After a restart in boil
-        mode, take the target in the heat mode settings.
+        target, so changes in boil mode are ignored. After a restart in boil mode,
+        take the target in the heat mode settings.
         """
         target = values.get("target_temperature")
         if target is not None and target != self._reported_target:
             self._reported_target = target
             if values.get("target_mode") != BOIL_TARGET_MODE:
-                self.heat_target = int(target)
+                if self._heat_target_authoritative and int(target) == self.heat_target:
+                    self._heat_target_authoritative = False
+                elif not self._heat_target_authoritative:
+                    self.heat_target = int(target)
         if self.heat_target is None:
             self.heat_target = _mode_target(values.get("heat_mode"))
 

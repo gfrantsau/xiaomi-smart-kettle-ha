@@ -15,7 +15,7 @@ PLATFORMS = [
 
 async def async_setup_entry(hass: HomeAssistant, entry: KettleConfigEntry) -> bool:
     coordinator = KettleCoordinator(hass, entry)
-    await coordinator.async_config_entry_first_refresh()
+    await coordinator.async_setup()
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True

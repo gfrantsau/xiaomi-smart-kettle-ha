@@ -1,13 +1,19 @@
 {
   "domain": "xiaomi_smart_kettle",
   "name": "Xiaomi Smart Kettle",
-  "codeowners": ["@username-andrey"],
+  "codeowners": [
+    "@gfrantsau"
+  ],
   "config_flow": true,
-  "documentation": "https://github.com/username-andrey/xiaomi-smart-kettle-ha",
+  "documentation": "https://github.com/gfrantsau/xiaomi-smart-kettle-ha",
   "integration_type": "device",
   "iot_class": "local_polling",
-  "issue_tracker": "https://github.com/username-andrey/xiaomi-smart-kettle-ha/issues",
-  "loggers": ["miio"],
-  "requirements": ["python-miio==0.5.12"],
-  "version": "0.3.0"
+  "issue_tracker": "https://github.com/gfrantsau/xiaomi-smart-kettle-ha/issues",
+  "loggers": [
+    "miio"
+  ],
+  "requirements": [
+    "python-miio==0.5.12"
+  ],
+  "version": "0.4.0"
 }
