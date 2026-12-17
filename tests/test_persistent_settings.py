@@ -5,7 +5,6 @@ from __future__ import annotations
 from unittest.mock import AsyncMock
 
 import pytest
-
 from custom_components.xiaomi_smart_kettle.protocol import Kettle
 from custom_components.xiaomi_smart_kettle.storage import extract_persistent_settings
 
@@ -43,7 +42,6 @@ def test_extract_persistent_settings_discards_invalid_values() -> None:
 def test_restored_heat_target_remains_authoritative(device) -> None:
     device.state[(2, 4)] = 70
     device.state[(3, 11)] = 0
-
     kettle = Kettle(device.send)
     kettle.restore_heat_target(82)
     kettle.read()
@@ -73,7 +71,6 @@ async def test_coordinator_restores_persistent_settings(
         "keep_warm_reminder": True,
         "no_disturb": True,
     }
-
     monkeypatch.setattr(
         "custom_components.xiaomi_smart_kettle.storage.KettleSettingsStore.async_load",
         AsyncMock(return_value=restored),
@@ -89,7 +86,6 @@ async def test_coordinator_restores_persistent_settings(
 
     coordinator = KettleCoordinator(hass, config_entry)
     await coordinator.async_setup()
-
     assert coordinator.heat_target == 82
     assert coordinator.data["auto_keep_warm"] is False
     assert coordinator.data["keep_warm_temperature"] == 65
@@ -105,7 +101,6 @@ async def test_coordinator_restores_persistent_settings(
     assert device.state[(3, 5)] is True
     assert device.state[(3, 6)] is True
     assert device.state[(6, 1)] is True
-
     save.assert_not_awaited()
 
 
@@ -126,7 +121,6 @@ async def test_authoritative_setting_survives_stale_poll_and_then_adopts_externa
         "keep_warm_reminder": True,
         "no_disturb": True,
     }
-
     monkeypatch.setattr(
         "custom_components.xiaomi_smart_kettle.storage.KettleSettingsStore.async_load",
         AsyncMock(return_value=restored),
