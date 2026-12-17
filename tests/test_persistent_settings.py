@@ -83,8 +83,9 @@ async def test_coordinator_restores_persistent_settings(
 
     from custom_components.xiaomi_smart_kettle.coordinator import KettleCoordinator
 
-    coordinator = KettleCoordinator(hass, config_entry)
-    await coordinator.async_setup()
+    await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    coordinator = config_entry.runtime_data
     assert coordinator.heat_target == 82
     assert coordinator.data["auto_keep_warm"] is False
     assert coordinator.data["keep_warm_temperature"] == 65
@@ -133,8 +134,9 @@ async def test_setting_authority_survives_stale_poll_and_adopts_external_change(
 
     from custom_components.xiaomi_smart_kettle.coordinator import KettleCoordinator
 
-    coordinator = KettleCoordinator(hass, config_entry)
-    await coordinator.async_setup()
+    await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    coordinator = config_entry.runtime_data
 
     # Device reports a stale value. The restored HA value remains visible.
     device.state[(2, 5)] = True
