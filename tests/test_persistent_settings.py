@@ -5,6 +5,7 @@ from __future__ import annotations
 from unittest.mock import AsyncMock
 
 import pytest
+
 from custom_components.xiaomi_smart_kettle.protocol import Kettle
 from custom_components.xiaomi_smart_kettle.storage import extract_persistent_settings
 
@@ -103,7 +104,7 @@ async def test_coordinator_restores_persistent_settings(
 
 
 @pytest.mark.asyncio
-async def test_authoritative_setting_survives_stale_poll_and_then_adopts_external_change(
+async def test_setting_authority_survives_stale_poll_and_adopts_external_change(
     hass,
     config_entry,
     device,
