@@ -44,15 +44,11 @@ class KettleCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.kettle = Kettle(Device(self.host, entry.data[CONF_TOKEN]).send)
         self._settings_store = KettleSettingsStore(hass, entry)
         self._persistent_settings: dict[str, Any] = {}
-        self._authoritative_settings: set[str] = set()
         self._restore_complete = False
 
     async def async_setup(self) -> None:
         """Load persistent settings before the first device refresh."""
         self._persistent_settings = await self._settings_store.async_load()
-        self._authoritative_settings.update(
-            name for name in DEVICE_SETTINGS if name in self._persistent_settings
-        )
         if (heat_target := self._persistent_settings.get(HEAT_TARGET)) is not None:
             self.kettle.restore_heat_target(heat_target)
 
@@ -118,7 +114,6 @@ class KettleCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Create the persistent baseline on first use of the integration."""
         settings = extract_persistent_settings(data, self.kettle.heat_target)
         self._persistent_settings = settings
-        self._authoritative_settings.clear()
         if settings:
             await self._settings_store.async_save(settings)
         self._restore_complete = True
@@ -126,7 +121,7 @@ class KettleCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def _async_sync_persistent_settings(
         self, data: Mapping[str, Any]
     ) -> dict[str, Any]:
-        """Sync device changes without overwriting pending HA-owned values."""
+        """Persist device changes after the initial restore is complete."""
         changed = False
 
         heat_target = self.kettle.heat_target
@@ -137,17 +132,7 @@ class KettleCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._persistent_settings[HEAT_TARGET] = heat_target
             changed = True
 
-        for name in tuple(self._authoritative_settings):
-            desired = self._persistent_settings.get(name)
-            if desired is None:
-                self._authoritative_settings.discard(name)
-                continue
-            if data.get(name) == desired:
-                self._authoritative_settings.discard(name)
-
         for name in DEVICE_SETTINGS:
-            if name in self._authoritative_settings:
-                continue
             reported = data.get(name)
             if reported is None or self._persistent_settings.get(name) == reported:
                 continue
@@ -157,12 +142,7 @@ class KettleCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if changed:
             await self._settings_store.async_save(self._persistent_settings)
 
-        authoritative = {
-            name: self._persistent_settings[name]
-            for name in self._authoritative_settings
-            if name in self._persistent_settings
-        }
-        return {**data, **authoritative}
+        return data
 
     async def async_set_properties(self, values: Mapping[str, Any]) -> None:
         """Set kettle properties and persist any HA-owned settings."""
@@ -235,7 +215,6 @@ class KettleCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             ) from err
         if persistent:
             self._persistent_settings.update(persistent)
-            self._authoritative_settings.update(persistent)
             await self._settings_store.async_save(self._persistent_settings)
         if written:
             self.data = {**self.data, **written}
