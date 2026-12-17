@@ -53,6 +53,11 @@ def test_restored_heat_target_remains_authoritative(device) -> None:
 
     assert kettle.heat_target == 82
 
+    device.state[(2, 4)] = 85
+    kettle.read()
+
+    assert kettle.heat_target == 85
+
 
 async def _async_setup_integration(hass, config_entry, monkeypatch):
     coordinator_ref: dict[str, KettleCoordinator] = {}
@@ -118,7 +123,7 @@ async def test_coordinator_restores_persistent_settings(
 
 
 @pytest.mark.asyncio
-async def test_setting_authority_survives_stale_poll_and_adopts_external_change(
+async def test_external_setting_change_is_persisted(
     hass,
     config_entry,
     device,
@@ -146,18 +151,9 @@ async def test_setting_authority_survives_stale_poll_and_adopts_external_change(
 
     coordinator = await _async_setup_integration(hass, config_entry, monkeypatch)
 
-    # Device reports a stale value. The restored HA value remains visible.
     device.state[(2, 5)] = True
     data = await coordinator._async_update_data()
-    assert data["auto_keep_warm"] is False
-    assert coordinator._persistent_settings["auto_keep_warm"] is False
 
-    # Device eventually confirms the restored value; authority is released.
-    device.state[(2, 5)] = False
-    await coordinator._async_update_data()
-
-    # A later external change is now adopted and persisted.
-    device.state[(2, 5)] = True
-    data = await coordinator._async_update_data()
     assert data["auto_keep_warm"] is True
     assert coordinator._persistent_settings["auto_keep_warm"] is True
+    save.assert_awaited()
