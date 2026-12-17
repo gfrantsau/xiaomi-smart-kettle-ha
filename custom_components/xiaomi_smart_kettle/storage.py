@@ -85,9 +85,7 @@ def extract_persistent_settings(
 ) -> dict[str, Any]:
     """Extract persistent settings from a successful kettle read."""
     settings = {
-        name: values[name]
-        for name in DEVICE_SETTINGS
-        if values.get(name) is not None
+        name: values[name] for name in DEVICE_SETTINGS if values.get(name) is not None
     }
     if heat_target is not None:
         settings[HEAT_TARGET] = heat_target
