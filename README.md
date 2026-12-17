@@ -2,8 +2,8 @@
 
 **English** | [Русский](README.ru.md)
 
-[![GitHub release](https://img.shields.io/github/v/release/username-andrey/xiaomi-smart-kettle-ha)](https://github.com/username-andrey/xiaomi-smart-kettle-ha/releases)
-[![GitHub issues](https://img.shields.io/github/issues/username-andrey/xiaomi-smart-kettle-ha)](https://github.com/username-andrey/xiaomi-smart-kettle-ha/issues)
+[![GitHub release](https://img.shields.io/github/v/release/gfrantsau/xiaomi-smart-kettle-ha)](https://github.com/gfrantsau/xiaomi-smart-kettle-ha/releases)
+[![GitHub issues](https://img.shields.io/github/issues/gfrantsau/xiaomi-smart-kettle-ha)](https://github.com/gfrantsau/xiaomi-smart-kettle-ha/issues)
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-blue)](https://www.hacs.xyz/)
 
 **Xiaomi Smart Kettle 2 Pro** is a custom [Home Assistant](https://www.home-assistant.io/) integration that shows the state and settings of the Xiaomi Smart Kettle 2 Pro, model ID **`xiaomi.kettle.v20`**, and lets you control it over the local network.
@@ -35,6 +35,27 @@ The integration reads the kettle's Xiaomi miIO properties and creates these enti
 > [!NOTE]
 > **The Boil and Heat buttons work** on the tested Xiaomi Smart Kettle 2 Pro. The exact set of entities and commands may depend on the integration version and the kettle's firmware.
 
+## Persistent settings
+
+Starting with **v0.4.0**, user-configurable kettle settings survive Home Assistant restarts.
+
+The integration persists these settings:
+
+- Heat temperature
+- Keep-warm state
+- Keep-warm temperature
+- Keep-warm time
+- Remember temperature after lifting
+- Boiling notification
+- Keep warm notification
+- Do not disturb
+
+After a restart, these values are restored from Home Assistant's persistent storage. The live physical state of the kettle is **not** restored from an old snapshot: current water temperature, status, fault state, warming time and whether the kettle is lifted are read from the kettle again.
+
+The main Heat temperature is handled specially. The integration keeps the restored value without blindly writing the kettle's target property during startup, because writing that property can start heating. A subsequent real change reported by the kettle is accepted normally and becomes the new persisted value.
+
+On the first startup after upgrading from a version before 0.4.0, the kettle's current settings become the initial persistent baseline because earlier versions did not store this state.
+
 ## Compatibility
 
 | Component | Tested configuration |
@@ -43,7 +64,7 @@ The integration reads the kettle's Xiaomi miIO properties and creates these enti
 | miIO model | `xiaomi.kettle.v20` |
 | Firmware of the test device | `v2.2.7_0016` |
 | Platform | Home Assistant, installed through HACS |
-| Project version | The `v0.2` release was used during development |
+| Project version | `v0.4.0` |
 
 Do not assume other kettle models, including `yunmi.kettle.*`, are compatible without testing them: their protocol and properties may differ.
 
@@ -62,7 +83,7 @@ Do not assume other kettle models, including `yunmi.kettle.*`, are compatible wi
 3. Add the repository:
 
    ```text
-   https://github.com/username-andrey/xiaomi-smart-kettle-ha
+   https://github.com/gfrantsau/xiaomi-smart-kettle-ha
    ```
 
 4. Choose the **Integration** type.
@@ -75,7 +96,7 @@ Do not assume other kettle models, including `yunmi.kettle.*`, are compatible wi
 
 ## Manual installation
 
-1. Get the source files from the [repository](https://github.com/username-andrey/xiaomi-smart-kettle-ha).
+1. Get the source files from the [repository](https://github.com/gfrantsau/xiaomi-smart-kettle-ha).
 2. Copy the component folder from the repository's `custom_components/` into a folder of the same name inside Home Assistant's `/config/custom_components/`. Keep the folder structure.
 3. Restart Home Assistant and add the integration under **Devices & services**.
 
@@ -85,7 +106,9 @@ Do not copy the whole repository into `custom_components`, and do not add an ext
 
 After setup, open the kettle device in Home Assistant. Its entities show the current and heat temperature, the status, the keep-warm settings and diagnostic information.
 
-The **Boil**, **Heat** and **Stop** buttons start and stop those modes from Home Assistant. **Heat** heats the water to the heat temperature. Changing the heat temperature on its slider doesn't start the kettle: the new value is sent with the next **Heat**. The Kettle thermostat's dial does the same, except while the kettle is heating: then the kettle switches to the new temperature without restarting. Boiling does not change it, so the next **Heat** after a **Boil** heats to your setting again. Both buttons send the current keep-warm settings along with the command.
+The **Boil**, **Heat** and **Stop** buttons start and stop those modes from Home Assistant. **Heat** heats the water to the heat temperature. Changing the heat temperature on its slider doesn't start the kettle: the new value is sent with the next **Heat**. The Kettle thermostat's dial does the same, except while the kettle is heating: then the kettle switches to the new temperature without restarting. Boiling does not change it, so the next **Heat** after a **Boil** heats to your setting again.
+
+Both buttons send the current keep-warm settings along with the command.
 
 The buttons have been confirmed to work on the test device. Try them on your own kettle before using them in automations. Do not run the kettle unattended, and do not bypass its built-in safety mechanisms.
 
@@ -144,7 +167,7 @@ To remove it, first delete the integration entry under **Settings → Devices & 
 
 ## Bug reports and suggestions
 
-Open an issue in [GitHub Issues](https://github.com/username-andrey/xiaomi-smart-kettle-ha/issues). Include your Home Assistant version, the integration version, the kettle's model and firmware, steps to reproduce and an anonymized log excerpt. **Remove tokens and other secrets before posting.**
+Open an issue in [GitHub Issues](https://github.com/gfrantsau/xiaomi-smart-kettle-ha/issues). Include your Home Assistant version, the integration version, the kettle's model and firmware, steps to reproduce and an anonymized log excerpt. **Remove tokens and other secrets before posting.**
 
 ## Development
 
@@ -161,7 +184,7 @@ Everything that depends on the kettle's MIoT spec, such as property addresses an
 
 ## Project status
 
-The integration is under development. Reading the main values and the **Boil** and **Heat** buttons have been confirmed on the test device. Other firmware versions and models need separate testing.
+The `v0.4.0` release adds persistent Home Assistant state for user-configurable kettle settings. Reading the main values and the **Boil** and **Heat** buttons have been confirmed on the test device. Other firmware versions and models need separate testing.
 
 ## License
 
