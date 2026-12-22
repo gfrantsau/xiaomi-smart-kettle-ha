@@ -12,13 +12,12 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from miio.exceptions import DeviceException
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.xiaomi_smart_kettle.const import DOMAIN
 
 from .conftest import HOST, TOKEN, UNIQUE_ID
 
-pytestmark = pytest.mark.usefixtures("enable_custom_integrations")
 
 USER_INPUT = {CONF_HOST: HOST, CONF_TOKEN: f" {TOKEN} "}
 
