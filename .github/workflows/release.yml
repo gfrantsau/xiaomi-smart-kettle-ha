@@ -1,0 +1,103 @@
+name: Create GitHub release
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - custom_components/xiaomi_smart_kettle/manifest.json
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read and validate integration version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          version="$(jq -r '.version' custom_components/xiaomi_smart_kettle/manifest.json)"
+
+          if [[ ! "$version" =~ ^0\.4\.[0-9]+$ ]]; then
+            echo "Invalid version: $version"
+            echo "Release versions must use the 0.4.x series."
+            exit 1
+          fi
+
+          patch="${version##*.}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "patch=$patch" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+
+      - name: Check whether release already exists
+        id: existing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Release $TAG already exists."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Validate release sequence
+        if: steps.existing.outputs.exists != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CURRENT_PATCH: ${{ steps.version.outputs.patch }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          latest_patch="$(
+            gh release list --limit 100 --json tagName --jq '.[].tagName' |
+              sed -nE 's/^v0\.4\.([0-9]+)$/\1/p' |
+              sort -n |
+              tail -1
+          )"
+
+          if [[ -z "$latest_patch" ]]; then
+            echo "No 0.4.x release exists yet. The first release must be 0.4.0."
+            [[ "$CURRENT_PATCH" -eq 0 ]]
+            exit 0
+          fi
+
+          expected_patch=$((latest_patch + 1))
+
+          if [[ "$CURRENT_PATCH" -ne "$expected_patch" ]]; then
+            echo "Invalid release sequence: expected 0.4.$expected_patch, got 0.4.$CURRENT_PATCH"
+            exit 1
+          fi
+
+      - name: Create release
+        if: steps.existing.outputs.exists != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" \
+            --title "Xiaomi Smart Kettle $TAG" \
+            --generate-notes \
+            --target main
