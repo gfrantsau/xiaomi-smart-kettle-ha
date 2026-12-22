@@ -6,12 +6,12 @@ from collections.abc import Generator
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
+import pytest
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.const import CONF_HOST, CONF_TOKEN
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from miio.exceptions import DeviceException
-import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.xiaomi_smart_kettle.const import DOMAIN
