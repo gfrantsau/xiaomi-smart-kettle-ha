@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.xiaomi_smart_kettle.const import DOMAIN
 
@@ -17,7 +17,6 @@ async def test_removes_the_old_keep_warm_temperature_number(
     entity_registry: er.EntityRegistry,
     config_entry: MockConfigEntry,
     device: FakeKettle,
-    enable_custom_integrations: None,
 ) -> None:
     old = entity_registry.async_get_or_create(
         "number",

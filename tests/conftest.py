@@ -8,7 +8,7 @@ from unittest.mock import patch
 from homeassistant.const import CONF_HOST, CONF_TOKEN
 from homeassistant.core import HomeAssistant
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.xiaomi_smart_kettle.const import DOMAIN
 
@@ -47,7 +47,6 @@ async def setup_integration(
     hass: HomeAssistant,
     config_entry: MockConfigEntry,
     device: FakeKettle,
-    enable_custom_integrations: None,
 ) -> MockConfigEntry:
     assert await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
