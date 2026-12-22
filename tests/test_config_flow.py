@@ -18,7 +18,6 @@ from custom_components.xiaomi_smart_kettle.const import DOMAIN
 
 from .conftest import HOST, TOKEN, UNIQUE_ID
 
-
 USER_INPUT = {CONF_HOST: HOST, CONF_TOKEN: f" {TOKEN} "}
 
 
