@@ -1,16 +1,22 @@
-name: Validate
+name: CI
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
   pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   hassfest:
+    name: Hassfest
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -19,6 +25,7 @@ jobs:
       - uses: home-assistant/actions/hassfest@cd6f3635a740c84d8a14f6121a90068b8ece6bf6 # master
 
   hacs:
+    name: HACS validation
     runs-on: ubuntu-latest
     steps:
       - uses: hacs/action@d556e736723344f83838d08488c983a15381059a # 22.5.0
@@ -29,6 +36,7 @@ jobs:
           ignore: brands
 
   test:
+    name: Tests and lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -42,4 +50,5 @@ jobs:
       - run: pip install -r requirements_test.txt
       - run: ruff format --check .
       - run: ruff check .
+      - run: python -m compileall -q custom_components/xiaomi_smart_kettle
       - run: pytest
