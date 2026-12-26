@@ -59,7 +59,7 @@ class KettleWaterHeater(KettleEntity, WaterHeaterEntity):
     _attr_supported_features = (
         WaterHeaterEntityFeature.TARGET_TEMPERATURE | WaterHeaterEntityFeature.ON_OFF
     )
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
+    _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_precision = PRECISION_WHOLE
     _attr_target_temperature_step = 1
 
@@ -79,11 +79,11 @@ class KettleHeatWaterHeater(KettleWaterHeater):
         return STATE_OFF if status == "standby" else status
 
     @property
-    def current_temperature(self) -> float | None:
+    def native_current_temperature(self) -> float | None:
         return self.coordinator.data.get("temperature")
 
     @property
-    def target_temperature(self) -> float | None:
+    def native_target_temperature(self) -> float | None:
         return self.coordinator.heat_target
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
@@ -120,17 +120,17 @@ class KettleKeepWarmWaterHeater(KettleWaterHeater):
         return STATE_ON if keep_warm else STATE_OFF
 
     @property
-    def current_temperature(self) -> float | None:
+    def native_current_temperature(self) -> float | None:
         """Mirror the keep-warm temperature instead of the water temperature.
 
         A HomeKit thermostat always shows a current temperature, and the bridge
         shows a fixed 50 °C when there is none. Mirroring the target keeps this
         tile apart from the kettle's, which shows the water temperature.
         """
-        return self.target_temperature
+        return self.native_target_temperature
 
     @property
-    def target_temperature(self) -> float | None:
+    def native_target_temperature(self) -> float | None:
         return self.coordinator.data.get("keep_warm_temperature")
 
     async def async_set_temperature(self, **kwargs: Any) -> None:

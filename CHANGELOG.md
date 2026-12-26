@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file. Commits follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## 0.4.1 (2026-12-26)
+
+### Bug Fixes
+
+* **water_heater:** use Home Assistant's native temperature unit, current-temperature and target-temperature APIs to avoid deprecated entity attributes scheduled for removal in Home Assistant 2027.11, while preserving the existing entity state attributes and kettle behavior.
+
 ## 0.4.0 (2026-12-17)
 
 ### Features
